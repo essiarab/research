@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="description" content="Draft proposal for encrypting the Firefox desktop profile at rest, requesting feedback.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Firefox Profile Encryption at Rest: Draft Proposal</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+  :root{--fg:#1d1d1f;--muted:#5a5a66;--bg:#fff;--line:#e3e3e8;--accent:#0060df;--code:#f4f4f6}
+  @media (prefers-color-scheme:dark){:root{--fg:#e8e8ec;--muted:#a0a0ad;--bg:#16161a;--line:#2e2e36;--accent:#73a7ff;--code:#22222a}}
+  html{background:var(--bg);color:var(--fg)}
+  body{font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;max-width:46rem;margin:0 auto;padding:3rem 1.25rem 5rem}
+  h1{font-size:2rem;line-height:1.2;margin:0 0 1rem}
+  h2{font-size:1.4rem;margin-top:2.75rem;padding-top:1rem;border-top:1px solid var(--line)}
+  h3{font-size:1.1rem;margin-top:1.75rem}
+  a{color:var(--accent)}
+  code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.9em}
+  pre{background:var(--code);padding:1rem;border-radius:8px;overflow-x:auto;line-height:1.45}
+  pre code{padding:0;background:none}
+  table{border-collapse:collapse;width:100%;font-size:.92em;margin:1rem 0;display:block;overflow-x:auto}
+  th,td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+  th{background:var(--code)}
+  blockquote{margin:1rem 0;padding:.25rem 1rem;border-left:3px solid var(--accent);color:var(--muted)}
+  nav#TOC{font-size:.92em;border:1px solid var(--line);border-radius:8px;padding:.75rem 1.25rem;margin:2rem 0}
+  nav#TOC ul{padding-left:1.1rem;margin:.25rem 0}
+  nav#TOC>ul>li>ul{display:none}
+  footer{margin-top:4rem;font-size:.85em;color:var(--muted);border-top:1px solid var(--line);padding-top:1rem}
+  </style>
+</head>
+<body>
+<h1 id="firefox-profile-encryption-at-rest-draft-proposal">Firefox
+Profile Encryption at Rest: Draft Proposal</h1>
+<p><strong>Status:</strong> draft proposal, requesting feedback
+(December 2026) <strong>Scope:</strong> Firefox desktop (Windows, macOS,
+Linux). Android is out of scope. <strong>Tracking:</strong> meta bug
+1889150 (Core :: Security: Keystore)</p>
+<h2 id="feedback-requested">Feedback requested</h2>
+<p>This is an early proposal, not a decided plan. Feedback is most
+useful on two questions:</p>
+<ol type="1">
+<li><strong>Key hierarchy (§4).</strong> Should Firefox move to
+<strong>one profile KEK with several protectors</strong> (OS keystore,
+primary password, PKCS#11, recovery code, hardware, user presence), or
+keep <strong>one KEK per protection type</strong> and migrate DEKs
+between them when protection changes? Owners of lockstore, obfsvfs,
+QuotaManager, cache2 and IOUtils: does a single KEK for all consumers
+fit your plans?</li>
+<li><strong>Opt-in strict mode (§9.5).</strong> For users who want
+Firefox to defend its data against other programs running as the same OS
+user (including local AI agent clients), is an <strong>opt-in</strong>
+strict mode the right shape: capture exclusion for all windows, trusted
+input only, and a restricted accessibility surface? What would it take
+to do this without harming assistive technology users? Accessibility,
+Widget and UX input is especially welcome.</li>
+</ol>
+<p>Other open questions are collected in §13.</p>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#firefox-profile-encryption-at-rest-draft-proposal"
+id="toc-firefox-profile-encryption-at-rest-draft-proposal">Firefox
+Profile Encryption at Rest: Draft Proposal</a>
+<ul>
+<li><a href="#feedback-requested" id="toc-feedback-requested">Feedback
+requested</a></li>
+<li><a href="#1-summary" id="toc-1-summary">1. Summary</a></li>
+<li><a href="#2-threat-model" id="toc-2-threat-model">2. Threat
+model</a></li>
+<li><a href="#3-current-state" id="toc-3-current-state">3. Current
+state</a></li>
+<li><a href="#4-key-hierarchy" id="toc-4-key-hierarchy">4. Key
+hierarchy</a></li>
+<li><a href="#5-data-coverage" id="toc-5-data-coverage">5. Data
+coverage</a></li>
+<li><a href="#6-metadata-minimization"
+id="toc-6-metadata-minimization">6. Metadata minimization</a></li>
+<li><a href="#7-migration-of-existing-profiles"
+id="toc-7-migration-of-existing-profiles">7. Migration of existing
+profiles</a></li>
+<li><a href="#8-backup-processes-performance-ux"
+id="toc-8-backup-processes-performance-ux">8. Backup, processes,
+performance, UX</a></li>
+<li><a href="#9-optional-agent-protection-mode"
+id="toc-9-optional-agent-protection-mode">9. Optional agent-protection
+mode</a></li>
+<li><a href="#10-enterprise-controls"
+id="toc-10-enterprise-controls">10. Enterprise controls</a></li>
+<li><a href="#11-rollout" id="toc-11-rollout">11. Rollout</a></li>
+<li><a href="#12-testing" id="toc-12-testing">12. Testing</a></li>
+<li><a href="#13-open-questions" id="toc-13-open-questions">13. Open
+questions</a></li>
+</ul></li>
+</ul>
+</nav>
+<h2 id="1-summary">1. Summary</h2>
+<p>Firefox already contains most of the primitives needed to encrypt the
+profile at rest (lockstore, obfsvfs, CacheCrypto, QuotaManager
+encryption, IOUtils file encryption), all disabled behind prefs. What is
+missing is not cryptography but:</p>
+<ul>
+<li>a <strong>key hierarchy that protects the keys</strong>, rather than
+storing them next to the data they encrypt;</li>
+<li><strong>coverage</strong> of the profile files that would still
+reveal browsing data;</li>
+<li>a <strong>safe path for existing profiles</strong> (migration,
+downgrade, backup).</li>
+</ul>
+<p>This proposal covers:</p>
+<ol type="1">
+<li><strong>One profile KEK</strong> that every storage consumer wraps
+its DEKs under, replacing today's independent per-consumer KEKs.</li>
+<li><strong>Protectors</strong> for that KEK: the OS keystore by default
+(no prompt), the primary password as an optional stronger protector,
+PKCS#11 for managed deployments, an optional user-held recovery code,
+and user-presence protectors (Touch ID, Windows Hello, FIDO2 security
+key).</li>
+<li><strong>Coverage</strong> of SQLite, QuotaManager, HTTP cache,
+session restore and other sensitive files, plus <strong>metadata
+minimization</strong> (directory and file names that reveal visited
+origins).</li>
+<li><strong>A resumable migration</strong> for existing profiles,
+downgrade protection, and a backup and restore story.</li>
+<li><strong>Enterprise controls</strong>: an enterprise policy,
+organization key escrow, a FIPS mode using only approved algorithms,
+hardware-bound keys, status reporting and crypto-erase.</li>
+<li><strong>An optional agent-protection mode</strong> for users who
+want Firefox to resist other same-user programs, with an opt-in
+<strong>strict mode</strong> for screen and input access.</li>
+<li><strong>A phased rollout</strong> of small bugs under meta bug
+1889150, each landing disabled behind a pref.</li>
+</ol>
+<h2 id="2-threat-model">2. Threat model</h2>
+<h3 id="in-scope">In scope</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Attacker</th>
+<th>Example</th>
+<th>Protected by</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Offline copy of the profile directory</td>
+<td>Profile in a cloud-synced folder, a disk image, a backup, a support
+bundle</td>
+<td>OS keystore protector (key bound to the OS user)</td>
+</tr>
+<tr class="even">
+<td>Another OS user on the same machine</td>
+<td>Shared computer, misconfigured permissions</td>
+<td>OS keystore protector (per-user keystores)</td>
+</tr>
+<tr class="odd">
+<td>Stolen device without full-disk encryption</td>
+<td>Many Linux installs, some Windows Home machines</td>
+<td>OS keystore protector, if the OS login secret is not known</td>
+</tr>
+<tr class="even">
+<td>Same-user program while Firefox is closed</td>
+<td>Infostealer that copies the profile</td>
+<td>Primary password or a user-presence protector. The OS keystore
+unwraps for any process of that user, so it does not help here.</td>
+</tr>
+<tr class="odd">
+<td>Same-user program, including a local AI agent client, that reads
+profile files or tries to drive Firefox</td>
+<td>A coding or computer-use agent with file and shell access, possibly
+prompt-injected</td>
+<td>Optional agent-protection mode (§9): user-presence unlock,
+automation blocked, process hardening, and opt-in strict mode. §9.7
+lists what remains possible.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="out-of-scope">Out of scope</h3>
+<ul>
+<li>An attacker with admin, root or kernel access.</li>
+<li>An attacker who knows the user's OS login password (the OS keystore
+unlocks).</li>
+<li>Swap and hibernation files on unencrypted disks. Full-disk
+encryption is recommended.</li>
+<li>Hiding that a profile exists, its approximate size, or file
+timestamps.</li>
+<li>Files Firefox writes outside the profile (downloads, OS recent-file
+lists, OS thumbnail caches). Tracked separately.</li>
+</ul>
+<h3 id="security-claim">Security claim</h3>
+<blockquote>
+<p>With encryption at rest on, a copy of the profile directories
+(roaming and local) does not reveal browsing history, cookies, site
+data, cached content, open tabs, form data or saved credentials to
+anyone who cannot also run code as the profile's OS user (default), or
+who does not know the primary password or pass the user-presence check
+(when set).</p>
+</blockquote>
+<p>Everything below is judged against that sentence.</p>
+<h2 id="3-current-state">3. Current state</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Component</th>
+<th>Mechanism</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>lockstore (<code>security/lockstore</code>)</td>
+<td>Rust keystore; KEK types <code>local</code>, <code>password</code>,
+<code>pkcs11</code></td>
+<td>Off</td>
+</tr>
+<tr class="even">
+<td>Profile KEK (<code>ProfileKek.cpp</code>)</td>
+<td>Adopts a password-protected profile KEK from the primary password at
+startup</td>
+<td>Off</td>
+</tr>
+<tr class="odd">
+<td>SQLite (<code>storage/SQLiteEncryption.cpp</code>, obfsvfs)</td>
+<td>Page encryption of the main DB, WAL and journal</td>
+<td>Off (locked pref)</td>
+</tr>
+<tr class="even">
+<td>QuotaManager</td>
+<td>Per-origin cipher keys</td>
+<td>Off</td>
+</tr>
+<tr class="odd">
+<td>HTTP cache (<code>CacheCrypto.cpp</code>)</td>
+<td>Per-block encryption</td>
+<td>Off</td>
+</tr>
+<tr class="even">
+<td>Session restore (<code>IOUtils</code>)</td>
+<td><code>mozEnc0</code> authenticated file format</td>
+<td>Off</td>
+</tr>
+<tr class="odd">
+<td>Launch guard (<code>nsAppRunner.cpp</code>)</td>
+<td>Refuses to start a plaintext profile when encryption is
+requested</td>
+<td>Refuses rather than migrates</td>
+</tr>
+<tr class="even">
+<td>Profile backup</td>
+<td>—</td>
+<td>Refused while SQLite encryption is on</td>
+</tr>
+</tbody>
+</table>
+<p>Each consumer creates its own KEK, most of them <code>local</code>
+KEKs stored in the profile, and only some are covered by the primary
+password. If every pref were turned on today, the data would be
+encrypted with keys stored in the same directory: obfuscation, not
+protection against the attackers in §2. Fixing that is the point of §4.
+The in-progress work to move SQLite under the password-protected profile
+KEK (bug 2048600) is the starting point.</p>
+<h2 id="4-key-hierarchy">4. Key hierarchy</h2>
+<pre><code>            ┌──────────────────── protectors (at least one must exist) ────────────────────┐
+            │  OS keystore   primary password   PKCS#11   recovery code   user presence … │
+            └───────┬───────────────┬─────────────────┬────────────────┬──────────────────┘
+                    └──── each wraps the same ────────┴────────────────┘
+                                          │
+                                 Profile KEK (AES-256, random, never on disk in clear)
+                                          │ wraps
+        ┌──────────────┬──────────────────┼──────────────────┬──────────────────┐
+   SQLite DEKs    QuotaManager DEKs   HTTP cache DEK     file DEKs (IOUtils)   metadata DEK
+   (per DB)       (per origin)                          (per file family)     (§6)</code></pre>
+<h3 id="41-one-profile-kek">4.1 One profile KEK</h3>
+<ul>
+<li>A single profile KEK, reached through one helper
+(<code>GetActiveProfileKekRef()</code> in
+<code>security/lockstore/ProfileKek.h</code>) that returns the currently
+unlocked protector's KEK, or an error when locked.</li>
+<li>SQLite, QuotaManager, CacheCrypto and IOUtils call that helper
+instead of creating their own KEK.</li>
+<li>One-time consolidation moves existing DEKs under the profile KEK
+using lockstore's existing DEK migration, and deletes the old KEKs only
+after every DEK has moved, so an interrupted consolidation resumes at
+next start.</li>
+<li><strong>Keys are never discovered from unauthenticated
+metadata.</strong> Consumers accept a DEK only if it unwraps under the
+active profile KEK. Once a profile has any protector, <code>local</code>
+KEK records are refused outside test builds. Wrapped DEKs carry
+associated data binding them to their name and KEK. A DEK that fails to
+unwrap is an integrity error, not a reason to create a new key (the HTTP
+cache, which is disposable, is the one exception).</li>
+<li>Consumers <strong>fail closed</strong> when the KEK is locked: no
+plaintext writes and no silent key regeneration.</li>
+</ul>
+<h3 id="42-several-protectors-for-one-kek">4.2 Several protectors for
+one KEK</h3>
+<p>Today a KEK's type decides how it is protected, so changing
+protection means migrating every DEK. Proposed instead: keep one profile
+KEK and store <strong>several wrapped copies</strong> of it, one per
+protector. Adding or removing a protector rewraps 32 bytes instead of
+every DEK, and the protector record can be authenticated.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Protector</th>
+<th>Wrap</th>
+<th>Unlock</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>OsKeyStore</code></td>
+<td>Secret held by the OS keystore under a per-profile label</td>
+<td>Silent at startup</td>
+<td>On where the keystore is genuinely OS-backed</td>
+</tr>
+<tr class="even">
+<td><code>Password</code></td>
+<td>Existing PBKDF2 + AES-GCM (Argon2id could follow)</td>
+<td>Primary password prompt</td>
+<td>Added when a primary password is set</td>
+</tr>
+<tr class="odd">
+<td><code>Pkcs11</code></td>
+<td>Existing PKCS#11 KEK record</td>
+<td>Token login</td>
+<td>Managed deployments</td>
+</tr>
+<tr class="even">
+<td><code>Recovery</code></td>
+<td>Random 128-bit recovery code shown once</td>
+<td>Manual recovery flow</td>
+<td>Optional; can be disabled by policy</td>
+</tr>
+<tr class="odd">
+<td><code>OrgEscrow</code></td>
+<td>KEK wrapped to an organization <strong>public</strong> key delivered
+by policy</td>
+<td>Offline, by the organization's recovery tool</td>
+<td>When the escrow policy is set (§10.3)</td>
+</tr>
+<tr class="even">
+<td><code>Hardware</code></td>
+<td>Non-exportable TPM / Secure Enclave key</td>
+<td>Silent, bound to the device</td>
+<td>Enterprise opt-in, later phase</td>
+</tr>
+<tr class="odd">
+<td><code>UserPresence</code></td>
+<td>Hardware-bound key that requires biometric or PIN (Secure Enclave,
+Windows Hello / TPM)</td>
+<td>Touch ID / Windows Hello prompt</td>
+<td>Agent-protection mode on macOS and Windows</td>
+</tr>
+<tr class="even">
+<td><code>SecurityKey</code></td>
+<td>Secret from a FIDO2 security key's <code>hmac-secret</code> / PRF
+extension</td>
+<td>Insert and touch the key</td>
+<td>Cross-platform option; the main one on Linux</td>
+</tr>
+</tbody>
+</table>
+<p>Rules:</p>
+<ul>
+<li>When a primary password or a user-presence protector is set, the OS
+keystore protector is <strong>removed</strong>; otherwise a same-user
+process could still unwrap silently and the stronger protector would add
+nothing.</li>
+<li>At least one protector must always exist.</li>
+<li><strong>Raising the protection level re-keys the data.</strong>
+Rewrapping the KEK alone does not protect data whose keys were already
+exposed under a weaker protector (for example, an old copy of the
+keystore). A protection upgrade creates a new KEK under the new
+protector, creates new DEKs and re-encrypts through the migration
+machinery (§7), then deletes the old keys and keystore secrets. The UI
+states that profile copies taken before the upgrade remain readable with
+the old keys.</li>
+<li>Lowering the protection level only rewraps the KEK, after a password
+or user-presence check.</li>
+</ul>
+<p>If the Keystore owners prefer one KEK per type, the fallback is an
+<code>OsKeyStore</code> KEK type with DEK migration on every protector
+change; the rest of this proposal still holds.</p>
+<h3 id="43-startup-unlock">4.3 Startup unlock</h3>
+<ol type="1">
+<li>NSS initialized; <code>OSKeyStore</code> constructed on the main
+thread.</li>
+<li>On a background task queue, read the protector record and unlock
+with the strongest protector present (password prompt, user-presence
+prompt, token login, or silent OS keystore).</li>
+<li>Keep the unwrapped KEK in lockstore memory for the session.</li>
+<li>On failure, show a blocking dialog: <em>Retry</em>, <em>Use recovery
+code</em>, <em>Start with a new profile</em>. Never continue with
+storage consumers enabled and the KEK locked, and never silently create
+a new empty KEK.</li>
+</ol>
+<p><strong>Where the on/off state comes from.</strong> The current
+switch is a locked pref read before user prefs and policies load, so
+neither Nimbus nor a policy can change it in time. Proposed:</p>
+<ul>
+<li>The <strong>effective</strong> state at startup comes only from
+on-disk profile state readable without prefs, NSS or SQLite: the
+<code>compatibility.ini</code> marker, a small
+<code>encryption-state</code> sidecar, and the database header probe.
+Any one saying "encrypted" wins.</li>
+<li>Prefs, Nimbus and policy only record a <strong>request</strong>,
+applied at the next startup by entering migration (§7).</li>
+<li>Security-relevant settings (encryption state, agent-protection
+settings and the prefs they lock) live in a lockstore record
+authenticated with the profile KEK, and are re-applied and locked right
+after unlock, before remote protocols, add-ons or policies that depend
+on them start. If the profile is encrypted but the record is missing or
+invalid, Firefox applies the strictest settings and warns.</li>
+<li>Background tasks never open an encrypted profile's data.</li>
+</ul>
+<h3 id="44-platform-notes">4.4 Platform notes</h3>
+<ul>
+<li><strong>Windows</strong>: Credential Manager / DPAPI, bound to the
+user's logon.</li>
+<li><strong>macOS</strong>: Keychain. Prefer the data-protection
+keychain with a Firefox-only, channel-specific access group so other
+apps cannot use the item. Verify that updates of signed builds do not
+prompt.</li>
+<li><strong>Linux</strong>: libsecret over D-Bus. When no Secret Service
+is available, the OS keystore protector is <strong>not offered</strong>
+(it would fall back to an unprotected software store); encryption is
+then available only with a primary password or security key, and the UI
+says so. An existing OS keystore protector never falls back
+silently.</li>
+</ul>
+<h3 id="45-rotation-and-recovery">4.5 Rotation and recovery</h3>
+<ul>
+<li>Protector changes at the same or lower level rewrap the KEK. Raising
+the level re-keys (§4.2).</li>
+<li>KEK rotation: new KEK, rewrap every DEK. Rotating SQLite DEKs is a
+full migration.</li>
+<li>If every protector is lost, profile data is <strong>unrecoverable by
+design</strong>. Firefox Sync data can be restored; the UI says this
+when encryption is turned on.</li>
+</ul>
+<h2 id="5-data-coverage">5. Data coverage</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Data</th>
+<th>Location</th>
+<th>Mechanism</th>
+<th>Phase</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>History, bookmarks, favicons</td>
+<td><code>places.sqlite</code>, <code>favicons.sqlite</code></td>
+<td>obfsvfs</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>Cookies</td>
+<td><code>cookies.sqlite</code></td>
+<td>obfsvfs</td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>Other mozStorage DBs (form history, permissions, content prefs)</td>
+<td><code>*.sqlite</code></td>
+<td>obfsvfs</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>Session restore</td>
+<td><code>sessionstore.jsonlz4</code>,
+<code>sessionstore-backups/</code></td>
+<td>IOUtils <code>mozEnc0</code></td>
+<td>1</td>
+</tr>
+<tr class="odd">
+<td>IndexedDB, Cache API, OPFS, LocalStorage</td>
+<td><code>storage/</code></td>
+<td>QuotaManager cipher + obfsvfs</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>HTTP cache</td>
+<td><code>cache2/</code> (local profile dir)</td>
+<td>CacheCrypto</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Saved logins file</td>
+<td><code>logins.json</code> and backup</td>
+<td><code>mozEnc0</code> around the file; per-field encryption
+unchanged</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Page thumbnails</td>
+<td><code>thumbnails/</code></td>
+<td><code>mozEnc0</code> (new)</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Bookmark backups</td>
+<td><code>bookmarkbackups/</code></td>
+<td><code>mozEnc0</code></td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Sync account and autofill</td>
+<td><code>signedInUser.json</code>,
+<code>autofill-profiles.json</code></td>
+<td><code>mozEnc0</code></td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Certificate overrides</td>
+<td><code>cert_override.txt</code></td>
+<td>Encrypted and authenticated</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>NSS key DB secrets</td>
+<td><code>key4.db</code></td>
+<td>Internal token password derived from the profile KEK <strong>(to
+confirm with PSM)</strong></td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Service worker registrations</td>
+<td><code>serviceworker.txt</code></td>
+<td>Move to encrypted storage</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>HSTS / alt-svc state</td>
+<td><code>DataStorage</code> files</td>
+<td>Encrypt through lockstore</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Notifications, downloads metadata, handlers, containers, xulstore,
+search settings</td>
+<td>assorted JSON</td>
+<td><code>mozEnc0</code></td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>Extension data</td>
+<td><code>browser-extension-data/</code>, extension storage</td>
+<td>obfsvfs / QuotaManager; audit legacy JSON</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Windows jump list icons</td>
+<td><code>jumpListCache/</code></td>
+<td>Encrypt, or disable when encryption is on</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>Crash reports</td>
+<td><code>crashes/</code>, <code>minidumps/</code></td>
+<td>Policy: no full parent-process memory dumps written unencrypted</td>
+<td>3</td>
+</tr>
+<tr class="odd">
+<td>Startup and script caches</td>
+<td><code>startupCache/</code>, <code>scriptCache*.bin</code></td>
+<td>Not user data; authenticated with a key derived from the profile KEK
+in agent-protection mode (§9.3)</td>
+<td>agent track</td>
+</tr>
+<tr class="even">
+<td>Keystore</td>
+<td><code>lockstore.keys.sqlite</code></td>
+<td>Stays plaintext; holds only wrapped keys</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>Prefs</td>
+<td><code>prefs.js</code>, <code>user.js</code></td>
+<td>Stays plaintext (read before XPCOM); move history-like prefs
+out</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>Also required: enumerate every in-profile SQLite opener that does not
+go through mozStorage (Rust / app-services components) and route it
+through obfsvfs; cover the local profile directory as well as the
+roaming one. Private browsing writes nothing to disk and is
+unaffected.</p>
+<h2 id="6-metadata-minimization">6. Metadata minimization</h2>
+<p>Encrypting contents is not enough if file names reveal history.</p>
+<ol type="1">
+<li><strong>QuotaManager origin directories</strong> are named after the
+origin. With encryption on, name them by
+<code>HMAC(metadata_key, origin)</code> and keep the map in encrypted
+QuotaManager metadata. This is the largest remaining leak and needs the
+DOM Storage team's design input.</li>
+<li><strong>lockstore DEK collection names</strong> contain database
+paths that include origins. Derive them with the same HMAC, or encrypt
+the column.</li>
+<li><strong>Thumbnail and cache2 entry file names</strong> are unkeyed
+hashes of URLs; use keyed hashes.</li>
+<li>File sizes and timestamps remain visible (accepted, §2).</li>
+</ol>
+<p><code>metadata_key</code> is one more DEK under the profile KEK.</p>
+<h2 id="7-migration-of-existing-profiles">7. Migration of existing
+profiles</h2>
+<p>Turning encryption on must not block startup for minutes, silently
+double disk usage, or lose data on a crash.</p>
+<h3 id="71-state-machine">7.1 State machine</h3>
+<pre><code>EncryptedProfile=0 (plaintext)
+   → 1 (migrating: new writes encrypted, old files being converted)
+   → 2 (fully encrypted)</code></pre>
+<p>Stored in <code>compatibility.ini</code> and the sidecar (§4.3). The
+launch guard enters state 1 instead of refusing to start.</p>
+<h3 id="72-per-data-type">7.2 Per data type</h3>
+<ul>
+<li><strong>SQLite.</strong> obfsvfs cannot convert a database in place,
+and <code>VACUUM INTO</code> / the backup API do not produce a valid
+obfsvfs file (fixed page size and reserved bytes differ; the DEK is
+chosen by path). Proposed method, to be proven by a prototype first:
+create the DEK under the final name, open a temp file through obfsvfs
+with that key, do a logical copy over <code>ATTACH</code> (schema, then
+<code>INSERT … SELECT</code>, then header pragmas), run
+<code>PRAGMA integrity_check</code> and compare row counts, then swap
+files and overwrite the plaintext copy. Core startup databases (Places,
+favicons, cookies, permissions) migrate synchronously after unlock, with
+a progress window for large profiles; lazily opened stores migrate on
+first open. Check free disk space first. The UI states that on SSDs and
+copy-on-write file systems, data written before encryption may remain on
+disk.</li>
+<li><strong>QuotaManager</strong>: origin by origin, on open, plus a
+background sweep.</li>
+<li><strong>HTTP cache and thumbnails</strong>: deleted; they are
+regenerated.</li>
+<li><strong>Flat files</strong>: rewritten encrypted at next save, then
+a sweep. Readers accept plaintext only during state 1; in state 2 an
+unencrypted file is an error, not a pass-through.</li>
+</ul>
+<p>Every step is idempotent and keyed off file headers, so a crash in
+state 1 resumes at next start.</p>
+<h3 id="73-turning-encryption-off">7.3 Turning encryption off</h3>
+<p>The reverse migration exists from the start, so users and QA are
+never stuck in an encrypted profile.</p>
+<h3 id="74-downgrade">7.4 Downgrade</h3>
+<p>An older Firefox would see encrypted databases as corrupt. Bump the
+profile downgrade protection version when encryption is first turned on,
+keep the launch guard, and ignore downgrade overrides on encrypted
+profiles.</p>
+<h2 id="8-backup-processes-performance-ux">8. Backup, processes,
+performance, UX</h2>
+<p><strong>Backup and restore.</strong> Backup decrypts while staging in
+the unlocked browser and relies on the backup archive's own password
+encryption; if that is off, the UI says the backup is unencrypted.
+Restore writes into a fresh profile that then migrates normally. Copying
+an encrypted profile to another machine needs a password, recovery or
+escrow protector.</p>
+<p><strong>Processes and memory.</strong> All encrypting consumers run
+in the parent process; content processes reach storage over IPC. The
+unwrapped KEK lives in one place and is zeroized on drop; consumers hold
+DEKs only. Parent-process crash dumps with full memory must not be
+written unencrypted when encryption is on.</p>
+<p><strong>Performance.</strong> Measure before enabling by default:
+keystore unlock at startup (<code>ts_paint</code>,
+<code>sessionrestore</code>), per-page AEAD and no mmap for SQLite
+(Places and storage benchmarks, Speedometer for IndexedDB-heavy pages),
+cache block encryption (warm-cache page load), and migration duration
+and disk use (telemetry). Gate: no significant regression beyond a
+budget agreed with the Performance team.</p>
+<p><strong>User experience.</strong> Settings → Privacy &amp; Security →
+"Encrypt your Firefox data on this device", with states off / on
+(protected by your OS account) / on (protected by primary password or
+user presence) / unavailable. Turning it on explains what is protected,
+offers a recovery code, and warns that older data may remain on disk.
+When set by policy, the controls are locked and say "Managed by your
+organization".</p>
+<h2 id="9-optional-agent-protection-mode">9. Optional agent-protection
+mode</h2>
+<h3 id="91-the-problem">9.1 The problem</h3>
+<p>Local AI agent clients (coding agents, computer-use agents,
+assistants connected to local tools) usually run <strong>as the same OS
+user as Firefox</strong>. They may read files, run commands, use
+accessibility and screen-capture permissions, drive browsers through
+automation protocols, or bridge into the browser through extensions.
+They can also be steered by prompt injection, so "the user installed it"
+does not make it trusted.</p>
+<p>Firefox cannot reliably tell an AI agent from any other program, so
+this mode defends against <strong>capability classes</strong>, not
+products, and applies to every same-user program other than Firefox (and
+approved assistive technology). It makes no assumption about how agents
+are run: if an organization sandboxes them or runs them as another user,
+that is extra protection, not a requirement.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Class</th>
+<th>Capability</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>C1</td>
+<td>Read any file the user can read</td>
+</tr>
+<tr class="even">
+<td>C2</td>
+<td>Run code as the user</td>
+</tr>
+<tr class="odd">
+<td>C3</td>
+<td>Read UI text through OS accessibility APIs</td>
+</tr>
+<tr class="even">
+<td>C4</td>
+<td>Screen capture and synthetic input</td>
+</tr>
+<tr class="odd">
+<td>C5</td>
+<td>OS automation (Apple Events, COM)</td>
+</tr>
+<tr class="even">
+<td>C6</td>
+<td>Browser automation protocols, extensions, native messaging</td>
+</tr>
+<tr class="odd">
+<td>C7</td>
+<td>Import of another browser's profile data</td>
+</tr>
+<tr class="even">
+<td>C8</td>
+<td>Upload through cloud connectors</td>
+</tr>
+<tr class="odd">
+<td>C9</td>
+<td>OS features that record or index screen content</td>
+</tr>
+<tr class="even">
+<td>C10</td>
+<td>Changing trust anchors or proxy settings to observe traffic</td>
+</tr>
+</tbody>
+</table>
+<p>Silent protectors do not help here: the OS keystore on Windows and
+Linux unwraps for any process of that user. So this mode needs
+<strong>user-presence protectors</strong>, and defenses for the time
+<strong>after</strong> unlock, when keys and plaintext are in Firefox's
+memory and its UI.</p>
+<h3 id="92-what-firefox-can-achieve">9.2 What Firefox can achieve</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Capability</th>
+<th>Firefox closed</th>
+<th>Firefox open and unlocked</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Read files (C1, C7)</td>
+<td>Protected</td>
+<td>Protected: data on disk stays encrypted</td>
+</tr>
+<tr class="even">
+<td>Run code (C2)</td>
+<td>Protected against <em>silent</em> unlock with user presence; on
+Windows and Linux a user-presence key is not bound to Firefox, so a
+prompt the user approves can unlock it</td>
+<td>Partly: harder on macOS and Linux with process hardening; not a real
+boundary on Windows</td>
+</tr>
+<tr class="odd">
+<td>Drive Firefox (C6)</td>
+<td>n/a</td>
+<td>Protected when automation is blocked (§9.3)</td>
+</tr>
+<tr class="even">
+<td>Screen and input (C3, C4, C5, C9)</td>
+<td>Cannot pass the unlock prompt</td>
+<td>Protected only in <strong>strict mode</strong> (§9.5)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="93-controls-on-when-agent-protection-mode-is-on">9.3 Controls
+(on when agent-protection mode is on)</h3>
+<ol type="1">
+<li><strong>User-presence unlock only</strong>:
+<code>UserPresence</code> (macOS Secure Enclave with a Firefox-only
+keychain access group; Windows Hello / TPM) or <code>SecurityKey</code>
+(FIDO2 PRF, using Firefox's existing CTAP2 stack), or a primary
+password. The OS keystore and <code>local</code> protectors are removed.
+The unlock prompt names what is being unlocked and warns when Firefox
+was started in an unusual way.</li>
+<li><strong>Automation off</strong> for the encrypted profile: remote
+protocols, remote debugging and the DevTools server are refused and
+their prefs locked. Automation runs on a separate, unencrypted
+profile.</li>
+<li><strong>Extensions and native messaging</strong> restricted by
+policy allowlist; native messaging host manifests read only from
+admin-owned locations.</li>
+<li><strong>Settings integrity</strong>: security-relevant prefs come
+from the authenticated settings record (§4.3), not from
+<code>prefs.js</code>. Files in the profile that influence code loaded
+into the parent process are authenticated or ignored.</li>
+<li><strong>Process hardening</strong> where the OS allows it (for
+example <code>PR_SET_DUMPABLE</code> on Linux, hardened runtime and
+library validation on macOS), and a system-wide install.</li>
+<li><strong>Re-authentication</strong> for history, library, saved
+passwords and settings, and <strong>idle auto-lock</strong> that closes
+the profile's storage and drops keys.</li>
+<li><strong>UI exposure</strong>: accessibility limited to OS-recognized
+assistive technology where it can be identified (never locking out
+screen reader users), sensitive views excluded from screen capture,
+windows marked private for OS recorders, and Firefox's own AI features
+off unless allowed by policy.</li>
+<li><strong>Trust store and proxy</strong>: user-added trust anchors and
+overrides recorded in the authenticated record; OS root import and
+system proxy changes only by policy or with a user-presence
+confirmation.</li>
+</ol>
+<h3 id="94-worst-case-assumption">9.4 Worst-case assumption</h3>
+<p>The mode assumes the agent runs as the same OS user, holds every
+permission a user can grant (file access, accessibility, screen
+recording, automation, input monitoring), and can start before Firefox
+or launch Firefox itself. It does <strong>not</strong> assume admin or
+root rights.</p>
+<h3 id="95-strict-mode-opt-in">9.5 Strict mode (opt-in)</h3>
+<p>Without strict mode, a program that controls the screen and input can
+read and act in Firefox while it is unlocked. Strict mode closes that,
+at a real cost, so it is <strong>opt-in</strong>: the user turns it on
+in settings, or an admin sets it by policy. When on, for every window of
+the encrypted profile:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Control</th>
+<th>Approach</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Capture exclusion</td>
+<td><code>WDA_EXCLUDEFROMCAPTURE</code> (Windows),
+<code>sharingType = none</code> and capture-API exclusion (macOS),
+portal consent (Wayland); none possible on X11</td>
+<td>Screenshots and recordings show blank windows</td>
+</tr>
+<tr class="even">
+<td>Trusted input only</td>
+<td>Ignore input the OS marks as injected or synthetic, per
+platform</td>
+<td>Synthetic clicks and typing do nothing in Firefox</td>
+</tr>
+<tr class="odd">
+<td>Accessibility restricted</td>
+<td>Only OS-recognized assistive technology the user enabled</td>
+<td>The accessibility tree is not available to other programs</td>
+</tr>
+<tr class="even">
+<td>No content in OS surfaces</td>
+<td>Generic window titles, notification text hidden, clipboard writes
+marked concealed</td>
+<td>Page titles, notifications and clipboard history do not leak</td>
+</tr>
+</tbody>
+</table>
+<p>Costs, stated in the UI: Firefox windows cannot be screen-shared or
+recorded; tools that inject input (some voice control, macro and remote
+support tools) do not work inside Firefox; window titles are generic.
+Strict mode can be relaxed per feature, for example screen sharing for
+one call after a user-presence check.</p>
+<p><strong>Feedback wanted:</strong> whether strict mode should stay
+opt-in, how to keep assistive technology working on each platform, and
+how reliably synthetic input can be detected on each platform and
+Wayland compositor.</p>
+<h3 id="96-firefoxs-own-features">9.6 Firefox's own features</h3>
+<p>Agent-protection mode turns off Firefox's built-in AI features
+through the existing <code>GenerativeAI</code> / <code>AIControls</code>
+policies unless an admin allows them. Imports by other browsers read
+profile files directly and fail on an encrypted profile, which is the
+intended result.</p>
+<h3 id="97-known-limits">9.7 Known limits</h3>
+<p>Stated plainly so nobody relies on more than the design gives:</p>
+<ul>
+<li>Admin, root or kernel access defeats any application-level
+protection.</li>
+<li>While Firefox is unlocked, same-user code on Windows can read its
+memory or inject code; hardening raises cost but is not a boundary. On
+Linux and macOS it is harder but not airtight, especially when the other
+program launches Firefox itself.</li>
+<li>On Windows and Linux, user-presence keys are not bound to Firefox,
+so a prompt the user approves at the wrong moment can unlock the
+profile. Prompt wording and user education are the mitigation.</li>
+<li>X11 allows any client to read other windows; Wayland is
+recommended.</li>
+<li>A program can delete the profile so that Firefox starts fresh. Data
+is destroyed, not disclosed; an anchor outside the profile (keychain
+item, machine policy) can detect this where available.</li>
+<li>Data the user hands over (copy and paste, downloads) and data on
+websites are out of scope.</li>
+</ul>
+<h2 id="10-enterprise-controls">10. Enterprise controls</h2>
+<p>"Enterprise grade" means an organization can <strong>enforce</strong>
+encryption, <strong>recover</strong> data without the user,
+<strong>prove</strong> the configuration, use <strong>approved
+cryptography</strong>, and <strong>revoke</strong> access to a lost
+device's data.</p>
+<h3 id="101-policy">10.1 Policy</h3>
+<p>A new <code>ProfileEncryption</code> policy, delivered through
+<code>policies.json</code>, Windows GPO / ADMX and macOS configuration
+profiles:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;policies&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;ProfileEncryption&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;Enabled&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;Locked&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;Protectors&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;OSKeyStore&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;PrimaryPassword&quot;</span><span class="fu">:</span> <span class="st">&quot;allowed&quot;</span><span class="fu">,</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;RecoveryCode&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;OrgEscrow&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;KeyId&quot;</span><span class="fu">:</span> <span class="st">&quot;example-escrow-2027&quot;</span><span class="fu">,</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;PublicKey&quot;</span><span class="fu">:</span> <span class="st">&quot;-----BEGIN PUBLIC KEY----- …&quot;</span><span class="fu">,</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;Algorithm&quot;</span><span class="fu">:</span> <span class="st">&quot;RSA-OAEP-SHA256&quot;</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        <span class="fu">},</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;Hardware&quot;</span><span class="fu">:</span> <span class="st">&quot;preferred&quot;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>      <span class="fu">},</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;FIPSMode&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;AgentProtection&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;StrictMode&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;RequireOSBackedKeystore&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;OnUnlockFailure&quot;</span><span class="fu">:</span> <span class="st">&quot;block&quot;</span><span class="fu">,</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;MigrationDeadlineDays&quot;</span><span class="fu">:</span> <span class="dv">7</span><span class="fu">,</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;KekRotationDays&quot;</span><span class="fu">:</span> <span class="dv">365</span><span class="fu">,</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;AuditLog&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;Local&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span> <span class="dt">&quot;OS&quot;</span><span class="fu">:</span> <span class="kw">true</span> <span class="fu">}</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Removing the policy does not decrypt; decryption needs an explicit
+<code>"Enabled": false</code>.</p>
+<h3 id="102-fail-closed-and-integrity">10.2 Fail closed and
+integrity</h3>
+<p>Every consumer refuses plaintext writes when the profile is encrypted
+and locked, and refuses plaintext reads once migration is complete.
+Encrypted pages and files are authenticated, bound to their file and
+position, and a failed tag fails the read. Whole-file rollback to an
+older encrypted copy is not detected; this is documented.</p>
+<h3 id="103-escrow-and-recovery">10.3 Escrow and recovery</h3>
+<p>The profile KEK is also wrapped to the organization's
+<strong>public</strong> key; only the organization's offline private key
+(HSM or key manager) can unwrap it. No network call or server. A
+separately distributed recovery tool unwraps the KEK from a profile copy
+and adds a temporary password protector, or exports data. Escrow keys
+rotate by adding a protector for the new key and removing the old
+one.</p>
+<h3 id="104-approved-cryptography-fips-140-3">10.4 Approved cryptography
+(FIPS 140-3)</h3>
+<p>Lockstore wraps, CacheCrypto and <code>mozEnc0</code> use
+AES-256-GCM. QuotaManager and obfsvfs use ChaCha20-Poly1305, which is
+not FIPS approved. Proposed: an AES-256-GCM cipher strategy with the
+cipher id recorded per file or page, so old data stays readable and FIPS
+mode uses only approved algorithms. Per-entry or per-file HKDF subkeys
+keep each key well under the SP 800-38D limit for random 96-bit nonces.
+Whether a given build's NSS is the validated module is a packaging fact,
+documented as such.</p>
+<h3 id="105-hardware-keys-status-erase-managed-environments">10.5
+Hardware keys, status, erase, managed environments</h3>
+<ul>
+<li><strong>Hardware protector</strong>: TPM (Windows Platform Crypto
+Provider), Secure Enclave, or TPM2; <code>"preferred"</code> or
+<code>"required"</code>. Requiring hardware should require escrow.</li>
+<li><strong>Status</strong>: <code>about:support</code> and
+<code>about:policies</code> show state, protector types and key ids
+(never key material), cipher suites, FIPS mode, migration progress. An
+<code>encryption-status.json</code> next to the profile (no secrets, no
+history) lets management tools collect compliance state.</li>
+<li><strong>Audit events</strong> (no URLs or user data): unlock success
+and failure, protector changes, rotation, migration, encryption off,
+fail-closed refusals; optionally to the OS event log.</li>
+<li><strong>Crypto-erase</strong>: delete every protector record, the
+in-memory KEK and the OS-held secrets. Copies taken before the erase
+remain readable with the protectors that existed then.</li>
+<li><strong>Roaming profiles / VDI</strong>: DPAPI keys roam with domain
+users; to verify on FSLogix. Multiple profiles never share a KEK. Smart
+cards use the PKCS#11 protector.</li>
+</ul>
+<h3 id="106-compliance-mapping">10.6 Compliance mapping</h3>
+<p>What the design lets an organization claim, not a certification: NIST
+SP 800-111 (storage encryption), SP 800-57 (key lifecycle), FIPS 140-3
+(approved algorithms when NSS is a validated build), ISO/IEC 27001:2022
+A.8.24, SOC 2 CC6.1 / CC6.7, HIPAA §164.312(a)(2)(iv), GDPR Art. 32.</p>
+<h2 id="11-rollout">11. Rollout</h2>
+<p>Three tracks, so platform-heavy work does not hold up the key
+hierarchy:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Track</th>
+<th>Phases</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. Foundation</td>
+<td>0, 1a, 1b, 1c</td>
+<td>Agree the threat model and protector model; one profile KEK and
+consolidation; protectors and OS keystore protector; authenticated
+settings record; startup state from disk; SQLite migration prototype;
+SQLite and session restore on for new Nightly profiles</td>
+</tr>
+<tr class="even">
+<td>2. Coverage and enterprise</td>
+<td>2, 3, 4, E1–E5</td>
+<td>Migration of existing profiles, QuotaManager, cache, flat files,
+metadata minimization, reverse migration, backup; settings UI and
+recovery code; policy, escrow, FIPS mode, hardware protector, external
+security review</td>
+</tr>
+<tr class="odd">
+<td>3. Agent protection</td>
+<td>AP1, AP2, strict mode</td>
+<td>User-presence and security-key protectors, automation and extension
+restrictions, process hardening, re-auth and idle lock; strict mode per
+platform on its own schedule</td>
+</tr>
+</tbody>
+</table>
+<p>Every bug lands disabled behind a pref, with tests in the same patch.
+Any on-disk format change lands its reader one release before its
+writer. The protector model, migration and strict mode get security
+review.</p>
+<p>Release gates:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Gate</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nightly, new profiles</td>
+<td>Track 1 landed; no data-loss crash signatures for two weeks; startup
+within budget</td>
+</tr>
+<tr class="even">
+<td>Nightly, existing profiles</td>
+<td>Migration landed; failure rate below an agreed threshold</td>
+</tr>
+<tr class="odd">
+<td>Beta / Release via Nimbus</td>
+<td>Track 2 coverage landed; external security review done</td>
+</tr>
+<tr class="even">
+<td>Enterprise GA</td>
+<td>Policy, escrow and FIPS mode landed; admin guide published</td>
+</tr>
+<tr class="odd">
+<td>Agent protection GA</td>
+<td>Track 3 core controls landed per platform; strict mode may follow
+per platform</td>
+</tr>
+</tbody>
+</table>
+<h2 id="12-testing">12. Testing</h2>
+<ul>
+<li>gtest: protector add, remove and unlock; last-protector refusal;
+consolidation idempotence; fail-closed consumers; refusal of keys not
+wrapped under the active KEK.</li>
+<li>xpcshell: migration of each data type, crash injection between
+steps, reverse migration, downgrade guard.</li>
+<li>Platform: Keychain behavior with signed builds, libsecret absent or
+locked, Windows roaming profiles.</li>
+<li><strong>Canary audit in CI</strong>: build a profile with known
+canary strings (URL, cookie, form value, IndexedDB value, page text) and
+scan every file in both profile directories for them, on all platforms,
+with and without the enterprise policy.</li>
+<li>Fuzzing of encrypted file and page parsers and protector
+records.</li>
+</ul>
+<h2 id="13-open-questions">13. Open questions</h2>
+<ol type="1">
+<li>One KEK with many protectors, or one KEK per type (§4.2)? lockstore
+DEKs already support several wrappings; the case for a protector record
+is that a protection change rewraps one key and the record can be
+authenticated.</li>
+<li>Is a recovery code acceptable UX, or is Firefox Sync the only
+recovery story?</li>
+<li>Who owns QuotaManager directory-name obfuscation, and is it feasible
+without a storage schema upgrade for everyone?</li>
+<li>Should the OS keystore protector eventually be on by default on
+Windows and macOS?</li>
+<li>What startup and Places performance budget is acceptable?</li>
+<li>Crash dumps when encryption is on: drop, encrypt, or accept?</li>
+<li>Which escrow algorithms and key formats do enterprise key managers
+accept?</li>
+<li>Is NSS in FIPS mode enough for FIPS customers, or do they need a
+validated Firefox build?</li>
+<li>Is a biometric or security-key prompt at every start acceptable for
+agent-protection users? Idle auto-lock, or only lock with the OS
+screen?</li>
+<li>Should strict mode stay opt-in (§9.5), and what does Accessibility
+need from it?</li>
+<li>Owners to confirm: Core :: Security: Keystore, DOM: Storage, Necko,
+Storage, Enterprise Policies, Accessibility, Widget, Performance.</li>
+</ol>
+<p>Comments are welcome on meta bug 1889150 or in reply on
+dev-platform.</p>
+<footer>Draft proposal for discussion, December 2026. Not an official Mozilla document.</footer>
+</body>
+</html>
